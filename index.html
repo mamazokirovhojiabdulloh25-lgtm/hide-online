@@ -1,189 +1,724 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="description" content="Checkers AI — classic English draughts (8x8) against a minimax alpha-beta AI. Forced captures, multi-jumps, kings, three difficulty levels and local stats. Free single-file HTML5 board game.">
-<title>Checkers AI — English Draughts vs Minimax</title>
-<script>
-// 平台 SDK 按域名条件加载（独立运行时完全不加载，游戏行为不变）
-(function () {
-  var host = location.hostname || "";
-  try {
-    if (host.indexOf("crazygames") !== -1) {
-      var s1 = document.createElement("script");
-      s1.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
-      s1.onload = function () {
-        if (window.CrazyGames && window.CrazyGames.SDK) {
-          window.CrazyGames.SDK.init().then(function () {
-            try { window.CrazyGames.SDK.game.loadingStart(); } catch (e) {}
-            window.addEventListener("load", function () { try { window.CrazyGames.SDK.game.loadingStop(); } catch (e) {} });
-          }).catch(function () {});
-        }
-      };
-      document.head.appendChild(s1);
-      window.__portal = "crazygames";
-    } else if (host.indexOf("gamedistribution") !== -1 || host.indexOf("html5.gamedistribution.com") !== -1 || host.indexOf("gd.games") !== -1) {
-      var s2 = document.createElement("script");
-      s2.src = "https://sdk.gamedistribution.com/v2/main.min.js";
-      document.head.appendChild(s2);
-      window.__portal = "gamedistribution";
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Checkers Arena</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-dark: #5c3317;
+      --bg-mid: #7a4420;
+      --card-cream: #f5deb3;
+      --card-border: #4a250d;
+      --gold: #ffcc00;
+      --green-btn: #3ba516;
+      --green-shadow: #246b0b;
+      --blue-btn: #1693b8;
+      --blue-shadow: #0d5c75;
+      --orange-btn: #e87e15;
+      --orange-shadow: #9e5008;
+      --text-brown: #4a230b;
     }
-  } catch (e) {}
-})();
-</script>
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; overflow:hidden; background:#120d09; font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif; }
-  #wrap { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  #hud { width:100%; max-width:480px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px 6px; color:#e9dcc3; }
-  .hudBox { min-width:92px; display:flex; align-items:center; gap:7px; }
-  .hudBox.right { justify-content:flex-end; min-width:92px; }
-  .discDot { width:15px; height:15px; border-radius:50%; display:inline-block; flex:none; }
-  .discDot.red { background:radial-gradient(circle at 34% 30%, #f2796b, #7c1a15 72%); box-shadow:0 0 0 1px rgba(0,0,0,.6); }
-  .discDot.white { background:radial-gradient(circle at 34% 30%, #fffef4, #b3a689 78%); box-shadow:0 0 0 1px rgba(80,64,40,.5); }
-  #cntRed, #cntWhite { font-size:19px; font-weight:800; min-width:24px; text-align:center; }
-  #cntRed { color:#f0b3ad; } #cntWhite { color:#efe8d6; }
-  #turn { flex:1; text-align:center; font-size:13px; font-weight:800; letter-spacing:1.5px; white-space:nowrap; }
-  #turn.you { color:#f5d78a; text-shadow:0 0 12px rgba(245,215,138,.45); }
-  #turn.ai  { color:#a8d8b0; text-shadow:0 0 12px rgba(168,216,176,.4); }
-  #turn.off { color:#7d6c52; }
-  #turn.dots::after { content:""; animation:ckdots 1.2s infinite steps(1); }
-  @keyframes ckdots { 0%{content:"";} 25%{content:".";} 50%{content:"..";} 75%{content:"...";} }
-  .iconBtn { width:36px; height:36px; border-radius:50%; border:1px solid #4a3a22; background:#241a10; color:#d8c9a8; font-size:15px; line-height:1; cursor:pointer; flex:none; }
-  .iconBtn.off { color:#6d5c42; text-decoration:line-through; }
-  .stage { position:relative; }
-  canvas { display:block; border-radius:14px; touch-action:none; }
-  .overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(12,8,4,.84); z-index:5; border-radius:14px; }
-  .overlay.show { display:flex; }
-  .panel { background:#211710; border:1px solid #4a3a22; border-radius:18px; padding:20px 24px; text-align:center; color:#fff; width:min(90%,330px); max-height:98%; overflow:auto; }
-  .panel h1 { font-size:25px; letter-spacing:3px; margin-bottom:3px; background:linear-gradient(90deg,#f5d78a,#e8985e); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .panel .sub { color:#a8977c; font-size:12px; margin-bottom:6px; }
-  .segLabel { font-size:10px; letter-spacing:2px; color:#8a7a5c; margin:11px 0 5px; font-weight:700; }
-  .seg { display:flex; gap:6px; }
-  .seg button { flex:1; padding:9px 0; border-radius:10px; border:1px solid #4a3a22; background:#1a120b; color:#c4b294; font-size:13px; font-weight:700; cursor:pointer; }
-  .seg button.on { border-color:#f5d78a; color:#fff2d0; background:rgba(245,215,138,.12); }
-  .btn { border:none; border-radius:12px; padding:12px 26px; font-size:15px; font-weight:800; cursor:pointer; color:#241505; background:linear-gradient(135deg,#f5d78a,#e8985e); margin-top:14px; }
-  .btn.ghost { background:#1a120b; border:1px solid #4a3a22; color:#c4b294; }
-  .btn:active { transform:scale(.97); }
-  .btnRow { display:flex; gap:10px; justify-content:center; }
-  #resTitle { font-size:26px; font-weight:900; margin-bottom:4px; letter-spacing:1px; }
-  #resTitle.win  { color:#f5d78a; text-shadow:0 0 14px rgba(245,215,138,.6); }
-  #resTitle.lose { color:#e08a8a; text-shadow:0 0 14px rgba(224,138,138,.5); }
-  #resTitle.draw { color:#b8c4b0; }
-  #resScore { font-size:14px; color:#e4d7bc; font-weight:700; margin-bottom:8px; }
-  #resWhy { font-size:12px; color:#a8977c; margin-bottom:6px; }
-  #resRecord { font-size:13px; color:#c4b294; font-weight:700; margin-bottom:4px; }
-  #footer { color:#5d4d36; font-size:11px; padding:6px; }
-</style>
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #2b1507;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background-color: var(--bg-mid);
+      background-image:
+        linear-gradient(45deg, rgba(0,0,0,0.08) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,0.08) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.08) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.08) 75%);
+      background-size: 64px 64px;
+      background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 0 30px rgba(0,0,0,0.7);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 12px 6px;
+      background: linear-gradient(180deg, rgba(45,20,5,0.65), transparent);
+    }
+
+    .top-icons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f7c96b, #d48c2a);
+      border: 2px solid #592d0c;
+      box-shadow: 0 3px 0 #4a230b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      color: #4a230b;
+      font-weight: 900;
+    }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a230b; }
+
+    .currencies {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(38, 17, 4, 0.75);
+      border: 1.5px solid #9c5b25;
+      border-radius: 20px;
+      padding: 3px 6px 3px 10px;
+      font-weight: 900;
+      font-size: 14px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .plus-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #48b81d;
+      border: 1.5px solid #fff;
+      color: #fff;
+      font-size: 15px;
+      line-height: 16px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* Profile & Side Actions */
+    .lobby-subbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 4px 12px;
+    }
+
+    .avatar-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #d97a54, #8f3b22);
+      border: 3px solid #f7c96b;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      position: relative;
+    }
+
+    .flag-tag {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      font-size: 14px;
+      background: #fff;
+      border-radius: 3px;
+      padding: 0 2px;
+      line-height: 14px;
+    }
+
+    .gift-btn {
+      background: linear-gradient(180deg, #ff9d2e, #cc5b00);
+      border: 2px solid #ffe082;
+      border-radius: 12px;
+      padding: 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #5c2700;
+      font-weight: 900;
+      font-size: 12px;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .gift-btn:active { transform: translateY(2px); }
+
+    .offline-2p {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(45, 20, 5, 0.45);
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(247, 201, 107, 0.4);
+    }
+    .offline-2p span {
+      font-size: 13px;
+      font-weight: 900;
+      text-shadow: 1px 1px 2px #000;
+      line-height: 1.15;
+    }
+
+    /* Arena Card */
+    .arena-card {
+      margin: -18px auto 12px;
+      width: 240px;
+      background: linear-gradient(180deg, #b83d14, #8a2707);
+      border: 3px solid #e6b87d;
+      border-radius: 14px;
+      padding: 10px 12px 12px;
+      text-align: center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    }
+    .arena-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #fff;
+      text-shadow: 0 2px 0 #3d1202;
+      margin: 0;
+    }
+    .arena-sub {
+      display: inline-block;
+      background: #d9381e;
+      border: 1px solid #ffd27d;
+      border-radius: 6px;
+      padding: 1px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .arena-timer {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffe8c2;
+      margin-bottom: 8px;
+    }
+
+    /* 3D Arcade Buttons */
+    .btn-3d {
+      width: 100%;
+      border: 2.5px solid #4a230b;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 2px 0 rgba(0,0,0,0.55);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.08s;
+    }
+    .btn-3d:active { transform: translateY(3px); }
+
+    .btn-green {
+      background: linear-gradient(180deg, #5cd629, var(--green-btn));
+      box-shadow: 0 5px 0 var(--green-shadow), inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .btn-blue {
+      background: linear-gradient(180deg, #32bce3, var(--blue-btn));
+      box-shadow: 0 5px 0 var(--blue-shadow), inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .btn-orange {
+      background: linear-gradient(180deg, #ffa336, var(--orange-btn));
+      box-shadow: 0 5px 0 var(--orange-shadow), inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 16px;
+      border-radius: 11px;
+    }
+
+    .main-buttons {
+      padding: 4px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .new-ribbon {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #e53935;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1.5px solid #fff;
+      transform: rotate(12deg);
+    }
+
+    /* Native Ad Banner Slot */
+    .ad-slot {
+      margin: 14px 28px 10px;
+      background: rgba(54, 25, 7, 0.85);
+      border: 2px solid #9e5b28;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+    }
+    .ad-tag {
+      position: absolute;
+      top: -8px;
+      left: 8px;
+      background: #4a250d;
+      border: 1px solid #d49b54;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #ffd27d;
+    }
+    .ad-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+    .ad-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1e3a8a, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      border: 1.5px solid #fff;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 10px 12px;
+      background: linear-gradient(0deg, rgba(35,14,3,0.9), rgba(74,35,11,0.75));
+      border-top: 2px solid #9c5b25;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 14px;
+      text-shadow: 1px 1px 0 #000;
+      position: relative;
+    }
+    .nav-item .nav-ico { font-size: 26px; }
+    .alert-dot {
+      position: absolute;
+      top: 0;
+      right: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #e53935;
+      border: 1.5px solid #fff;
+      font-size: 11px;
+      line-height: 13px;
+      text-align: center;
+    }
+
+    /* Sub-screens (Settings, Treasury, Shop, Ranking, Blitz Setup) */
+    .sub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(45, 20, 5, 0.65);
+      border-bottom: 2px solid #9c5b25;
+    }
+    .back-btn {
+      background: linear-gradient(180deg, #ffcf66, #d9821e);
+      border: 2px solid #4a230b;
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #4a230b;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #4a230b;
+    }
+
+    .panel-scroll {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .cream-card {
+      background: var(--card-cream);
+      color: var(--text-brown);
+      border: 3px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(74, 35, 11, 0.15);
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+
+    .toggle-pill {
+      width: 54px;
+      height: 28px;
+      border-radius: 20px;
+      background: #6b3818;
+      border: 2px solid #4a230b;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      background: #e53935;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: left 0.2s, background 0.2s;
+    }
+    .toggle-pill.on .toggle-knob {
+      left: 26px;
+      background: #43b518;
+    }
+
+    .selector-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .arrow-tri {
+      background: #e87e15;
+      border: 2px solid #4a230b;
+      color: #fff;
+      font-weight: 900;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+    }
+
+    /* Game Screen */
+    .players-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+    }
+    .player-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(40, 17, 4, 0.75);
+      border: 2px solid #a86228;
+      border-radius: 12px;
+      padding: 5px 10px;
+    }
+    .player-badge.active-turn {
+      border-color: #ffe600;
+      box-shadow: 0 0 12px rgba(255, 230, 0, 0.65);
+    }
+    .clock-text {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffe8a3;
+    }
+
+    .board-wrap {
+      width: 100%;
+      padding: 4px 10px;
+      display: flex;
+      justify-content: center;
+    }
+    canvas#boardCanvas {
+      width: 100%;
+      max-width: 396px;
+      aspect-ratio: 1 / 1;
+      border: 5px solid #4a230b;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      background: #deb887;
+      touch-action: manipulation;
+    }
+
+    .game-footer {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 12px 16px;
+      margin-top: auto;
+    }
+    .game-tool {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 14px;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .tool-sq {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffac38, #d96b0b);
+      border: 2.5px solid #4a230b;
+      box-shadow: 0 4px 0 #4a230b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      position: relative;
+    }
+    .cost-tag {
+      position: absolute;
+      top: -6px;
+      right: -12px;
+      background: #4a230b;
+      border: 1.5px solid #ffd27d;
+      border-radius: 10px;
+      padding: 1px 6px;
+      font-size: 11px;
+      color: #ffd27d;
+    }
+
+    /* Modal Overlay */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card-cream);
+      color: var(--text-brown);
+      border: 4px solid #4a230b;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .shop-item {
+      background: var(--card-cream);
+      color: var(--text-brown);
+      border: 3px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="hud">
-    <div class="hudBox"><span class="discDot red"></span><span id="cntRed">12</span></div>
-    <div id="turn" class="off">CHECKERS AI</div>
-    <div class="hudBox right">
-      <span id="cntWhite">12</span><span class="discDot white"></span>
-      <button class="iconBtn" id="menuBtn" aria-label="Menu">&#8801;</button>
-      <button class="iconBtn" id="muteBtn" aria-label="Toggle sound">&#9834;</button>
+<div class="app">
+
+  <!-- ==================== 1. LOBBY SCREEN ==================== -->
+  <div id="screen-lobby" style="display:flex;flex-direction:column;min-height:100vh;">
+    <div class="topbar">
+      <div class="top-icons">
+        <div class="icon-btn" onclick="openScreen('ranking')" title="Ranking">📊</div>
+        <div class="icon-btn" onclick="openScreen('challenges')" title="Challenges">⭐</div>
+        <div class="icon-btn" onclick="openScreen('settings')" title="Settings">⚙️</div>
+      </div>
+      <div class="currencies">
+        <div class="pill">
+          <span>🪙 <span id="ui-coins">135</span></span>
+          <span class="plus-badge" onclick="openScreen('shop')">+</span>
+        </div>
+        <div class="pill">
+          <span>⚡ <span id="ui-energy">2</span>/2</span>
+          <span class="plus-badge" onclick="watchRewardAd('energy')">+</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-subbar">
+      <div class="avatar-card">
+        <div class="avatar-box">👩🏻<span class="flag-tag">🇺🇿</span></div>
+        <div class="gift-btn" onclick="watchRewardAd('gift')">🎁<br>🎬 +65</div>
+      </div>
+
+      <div class="offline-2p" onclick="startMatch('2p')">
+        <div style="font-size:28px;">🧑‍🤝‍🧑</div>
+        <span>2 Players<br>Offline</span>
+      </div>
+    </div>
+
+    <div class="arena-card">
+      <h1 class="arena-title">ARENA</h1>
+      <div class="arena-sub">TOURNAMENT</div>
+      <div class="arena-timer">Ends in: ⏱ <span id="arena-countdown">04h 23m</span></div>
+      <button class="btn-3d btn-green btn-sm" onclick="openScreen('blitz')">Play</button>
+    </div>
+
+    <div class="main-buttons">
+      <button class="btn-3d btn-green" onclick="openScreen('blitz')">Online Game</button>
+      <button class="btn-3d btn-blue" onclick="openScreen('challenges')">
+        Challenges
+        <span class="new-ribbon">NEW!</span>
+      </button>
+      <button class="btn-3d btn-orange" onclick="startMatch('ai')">Play with the computer</button>
+    </div>
+
+    <!-- Reklama Banner Joyi (Adsgram / Monetag / AdSense ulash uchun) -->
+    <div class="ad-slot" id="banner-ad-slot">
+      <span class="ad-tag">AD</span>
+      <div class="ad-info">
+        <div class="ad-icon">GAME</div>
+        <div>
+          <div style="font-weight:900;font-size:14px;">ARENA PRO BONUS</div>
+          <div style="font-size:11px;color:#ffd27d;">4.8 ★ • Bepul tanga oling</div>
+        </div>
+      </div>
+      <button class="btn-3d btn-green btn-sm" style="width:auto;padding:6px 12px;font-size:13px;" onclick="watchRewardAd('banner')">OPEN</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="openScreen('ranking')">
+        <span class="nav-ico">🏆</span>
+        <span>Ranking</span>
+      </div>
+      <div class="nav-item" onclick="openScreen('treasury')">
+        <span class="nav-ico">🧰</span>
+        <span class="alert-dot">!</span>
+        <span>Treasury</span>
+      </div>
+      <div class="nav-item" onclick="openScreen('shop')">
+        <span class="nav-ico">🏪</span>
+        <span class="alert-dot">!</span>
+        <span>Shop</span>
+      </div>
     </div>
   </div>
-  <div class="stage">
-    <canvas id="game"></canvas>
-    <div class="overlay show" id="menu"><div class="panel">
-      <h1>CHECKERS AI</h1>
-      <div class="sub">English draughts — force jumps, crown kings, beat the machine.</div>
-      <div class="segLabel">DIFFICULTY</div>
-      <div class="seg" id="segDiff">
-        <button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button>
-      </div>
-      <div id="menuRecord" class="sub" style="margin-top:12px"></div>
-      <button class="btn" id="startBtn">START GAME</button>
-      <div class="sub" style="margin-top:12px">You play red and move first. Jumps are mandatory.</div>
-    </div></div>
-    <div class="overlay" id="result"><div class="panel">
-      <h2 id="resTitle">YOU WIN</h2>
-      <div id="resScore">RED 12 &middot; 12 WHITE</div>
-      <div id="resWhy"></div>
-      <div id="resRecord"></div>
-      <div class="btnRow">
-        <button class="btn" id="againBtn">PLAY AGAIN</button>
-        <button class="btn ghost" id="menuBtn2">MENU</button>
-      </div>
-    </div></div>
-  </div>
-  <div id="footer">Checkers AI — a free classic board game</div>
-</div>
-<script>
-"use strict";
-/* ================= 画布与自适应 ================= */
-var W = 480, H = 480;
-var CELL = 54, BRD = 432, BX = 24, BY = 24, R = 21;
-var canvas = document.getElementById("game");
-var ctx = canvas.getContext("2d");
-var dpr = Math.min(window.devicePixelRatio || 1, 2);
-canvas.width = W * dpr; canvas.height = H * dpr;
-ctx.scale(dpr, dpr);
-function fitCanvas() {                            // 保持纵横比缩放，兼容竖屏/横屏
-  var maxW = Math.min(window.innerWidth - 12, W);
-  var maxH = window.innerHeight - 116;
-  if (maxH < 240) maxH = 240;
-  var s = Math.min(maxW / W, maxH / H);
-  if (s > 1) s = 1;
-  canvas.style.width = Math.round(W * s) + "px";
-  canvas.style.height = Math.round(H * s) + "px";
-}
-window.addEventListener("resize", fitCanvas);
-fitCanvas();
-function cellX(i) { return BX + (i & 7) * CELL + CELL / 2; }
-function cellY(i) { return BY + (i >> 3) * CELL + CELL / 2; }
-function roundRect(c, x, y, w, h, rad) {
-  c.beginPath();
-  c.moveTo(x + rad, y);
-  c.arcTo(x + w, y, x + w, y + h, rad);
-  c.arcTo(x + w, y + h, x, y + h, rad);
-  c.arcTo(x, y + h, x, y, rad);
-  c.arcTo(x, y, x + w, y, rad);
-  c.closePath();
-}
 
-/* __AI_START__ */
-/* ============ 英式跳棋规则引擎（纯函数区，node 单测直接抽取本段） ============
-   棋盘：64 长度数组，idx = r*8+c（r=0 顶部）。暗格：(r+c)%2===1。
-   棋子：0 空 / 1 红兵 / 2 白兵 / 3 红王 / 4 白王。
-   红方（玩家）在下方三排，向上走（r 减小），升王行 = r0；
-   白方（AI）在上方三排，向下走（r 增大），升王行 = r7。
-   规则：兵只斜前进一格；有跳必跳（跳吃优先于普通步）、可连跳（必须连跳到
-   不能跳为止）；兵跳到底线即升王且该步立刻结束（升王后不得继续跳）；
-   王可四向斜走、四向斜跳；轮到一方无任何合法步 = 该方负。 */
-var CK_DIR_UP = [[-1, -1], [-1, 1]];
-var CK_DIR_DN = [[1, -1], [1, 1]];
-var CK_DIR_ALL = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-function ckNewBoard() {
-  var bd = new Array(64);
-  for (var i = 0; i < 64; i++) bd[i] = 0;
-  for (var r = 0; r < 3; r++) for (var c = 0; c < 8; c++) if ((r + c) % 2 === 1) bd[r * 8 + c] = 2;
-  for (var r2 = 5; r2 < 8; r2++) for (var c2 = 0; c2 < 8; c2++) if ((r2 + c2) % 2 === 1) bd[r2 * 8 + c2] = 1;
-  return bd;
-}
-function ckIsRed(p) { return p === 1 || p === 3; }
-function ckIsWhite(p) { return p === 2 || p === 4; }
-function ckIsKing(p) { return p === 3 || p === 4; }
-function ckSideOf(p) { return ckIsRed(p) ? 1 : 2; }
-function ckDirs(p) { return p === 1 ? CK_DIR_UP : p === 2 ? CK_DIR_DN : CK_DIR_ALL; }
-function ckPromoted(p, r) { return p === 1 && r === 0 ? 3 : p === 2 && r === 7 ? 4 : p; }
-function ckInB(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
-/* 从 (r,c) 出发 DFS 全部连跳序列（每条到不能再跳/升王为止）。
-   走法统一格式：{ from, to, path: [起点, 各跳落点...], captures: [各跳吃子...] }
-   即 path[0] 恒为起点、path[1] 为第一跳落点、path.length === captures.length + 1 */
-function ckJumpSeqs(bd, r, c, path, caps, out) {
-  var p = bd[r * 8 + c];
-  var dirs = ckDirs(p);
-  var base = path[0];
-  for (var d = 0; d < dirs.length; d++) {
-    var dr = dirs[d][0], dc = dirs[d][1];
-    var mr = r + dr, mc = c + dc, lr = r + dr * 2, lc = c + dc * 2;
-    if (!ckInB(lr, lc)) continue;
+  <!-- ==================== 2. BLITZ / ONLINE SETUP ==================== -->
+  <div id="screen-blitz" class="hidden" style="display:flex;flex-direction:column;min-height:100vh;">
+    <div class="sub-header">
+      <button class="back-btn" onclick="openScreen('lobby')">⬅</button>
+      <div class="pill">🪙 <span class="sync-coins">135</span> &nbsp;|&nbsp; ⚡ <span class="sync-energy">2</span>/2</div>
+    </div>
+
+    <div class="panel-scroll" style="align-items:center;margin-top:16px;">
+      <div style="font-size:44px;">⚡</div>
+      <h2 style="margin:0;font-size:26px;text-shadow:1px 2px 0 #000;">BLITZ 3 + 2</h2>
+
+      <div class="cream-card" style="width:100%;max-width:330px;">
+        <div style="font-weight:900;padding:6px 0;">🏁 Board: 8x8</div>
+        <div style="font-weight:900;padding:6px 0;">⏳ 3 min. per player</div>
+        <div style="font-weight:900;padding:6px 0;">⏱ +2 seconds for each move</div>
+
+        <div style="background:rgba(74,35,11,0.12);border-radius:12px;padding:10px;text-align:center;margin:10px 0;">
+          <div style="font-size:13px;font-weight:900;">PRIZE</div>
+          <div style="font-size:26px;font-weight:900;color:#b86b00;">25 🪙</div>
+        </div>
+
+        <button class="btn-3d btn-green" onclick="startOnlineSearch()">Play &nbsp;🪙 15 &nbsp;⚡ 1</button>
+      </div>
+
+      <div class="cream-card" style="width:100%;max-width:330px;text-align:center;">
+        <div style="font-size:12px;font-weight:900;opacity:0.75;">RULES</div>
+        <div class="selector-box" style="margin-top:6px;">
+          <button class="arrow-tri" onclick="cycleRule(-1)">◀</button>
+          <strong id="blitz-rule-label" style="font-size:17px;">🌍 INTERNATIONAL</strong>
+          <button class="arrow-tri" onclick="cycleRule(1)">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. MATCHMAKING VS SCREEN ==================== -->
+  <div id="screen-vs" class="hidden" style="display:flex;flex-direction:column;min-height:100vh;justify-content:center;align-items:center;padding:20px;text-align:center;">
+    <div style="font-size:42px;">⚡</div>
+    <h2 style="margin:4px 0 24px;font-size:26px;">BLITZ 3 + 2</h2>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:36px;">
+      <div>
+        <div class="avatar-box" style="width:74px;height:74px;font-size:42px;">👩🏻<span class="flag-tag">🇺🇿</span></div>
+        <div style="margin-top:6px;font-weight:900;">Siz</div>
+      </div>
+      <div style="font-size:44px;font-weight:900;color:#ffcc00;text-shadow:2px)) continue;
     if (bd[lr * 8 + lc] !== 0) continue;
     var mid = bd[mr * 8 + mc];
     if (mid === 0 || ckSideOf(mid) === ckSideOf(p)) continue;
