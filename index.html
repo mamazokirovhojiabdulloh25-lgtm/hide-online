@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hide Online — TMA</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud">
+      <div class="hud-item">Rol: <strong id="hud-role">-</strong></div>
+      <div class="hud-item">Vaqt: <strong id="hud-timer">60s</strong></div>
+      <div class="hud-item">Tanga: <strong id="hud-coins">0</strong></div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="420" height="560"></canvas>
+
+      <div id="start-overlay" class="overlay">
+        <h1>Hide Online</h1>
+        <p>Yashirin yoki top! Botlarga qarshi tezkor raund.</p>
+        <div class="role-buttons">
+          <button id="btn-play-hider" class="btn primary">Yashirinuvchi bo‘lib o‘ynash</button>
+          <button id="btn-play-seeker" class="btn secondary">Qidiruvchi bo‘lib o‘ynash</button>
+        </div>
+      </div>
+
+      <div id="end-overlay" class="overlay hidden">
+        <h2 id="end-title">Raund tugadi</h2>
+        <p id="end-summary"></p>
+        <button id="btn-restart" class="btn primary">Yana o‘ynash</button>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <div class="dpad">
+        <button data-dir="up" class="pad-btn">▲</button>
+        <div class="dpad-row">
+          <button data-dir="left" class="pad-btn">◀</button>
+          <button data-dir="down" class="pad-btn">▼</button>
+          <button data-dir="right" class="pad-btn">▶</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-action" class="btn action-btn">Harakaт</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
