@@ -567,5 +567,168 @@
       max-width: 340px;
       background: var(--card-cream);
       color: var(--text-brown);
-      border: 4px
-    
+      border: 4px solid #4a230b;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .shop-item {
+      background: var(--card-cream);
+      color: var(--text-brown);
+      border: 3px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 1. LOBBY SCREEN -->
+  <div id="screen-lobby" class="screen active">
+    <div class="topbar">
+      <div class="top-icons">
+        <div class="icon-btn" onclick="openScreen('ranking')">📊</div>
+        <div class="icon-btn" onclick="openScreen('challenges')">⭐</div>
+        <div class="icon-btn" onclick="openScreen('settings')">⚙️</div>
+      </div>
+      <div class="currencies">
+        <div class="pill">
+          <span>🪙 <span id="ui-coins">135</span></span>
+          <span class="plus-badge" onclick="openScreen('shop')">+</span>
+        </div>
+        <div class="pill">
+          <span>⚡ <span id="ui-energy">2</span>/2</span>
+          <span class="plus-badge" onclick="watchRewardAd('energy')">+</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-subbar">
+      <div class="avatar-card">
+        <div class="avatar-box">👩🏻<span class="flag-tag">🇺🇿</span></div>
+        <div class="gift-btn" onclick="watchRewardAd('gift')">🎁<br>🎬 +65</div>
+      </div>
+
+      <div class="offline-2p" onclick="startMatch('2p')">
+        <div style="font-size:28px;">🧑‍🤝‍🧑</div>
+        <span>2 Players<br>Offline</span>
+      </div>
+    </div>
+
+    <div class="arena-card">
+      <h1 class="arena-title">ARENA</h1>
+      <div class="arena-sub">TOURNAMENT</div>
+      <div class="arena-timer">Ends in: ⏱ 04h 23m</div>
+      <button class="btn-3d btn-green btn-sm" onclick="openScreen('blitz')">Play</button>
+    </div>
+
+    <div class="main-buttons">
+      <button class="btn-3d btn-green" onclick="openScreen('blitz')">Online Game</button>
+      <button class="btn-3d btn-blue" onclick="openScreen('challenges')">
+        Challenges
+        <span class="new-ribbon">NEW!</span>
+      </button>
+      <button class="btn-3d btn-orange" onclick="startMatch('ai')">Play with the computer</button>
+    </div>
+
+    <div class="ad-slot" id="banner-ad-slot">
+      <span class="ad-tag">AD</span>
+      <div class="ad-info">
+        <div class="ad-icon">GAME</div>
+        <div>
+          <div style="font-weight:900;font-size:13px;">ARENA PRO BONUS</div>
+          <div style="font-size:11px;color:#ffd27d;">4.8 ★ • Bepul tanga oling</div>
+        </div>
+      </div>
+      <button class="btn-3d btn-green btn-sm" style="width:auto;padding:6px 12px;font-size:13px;" onclick="watchRewardAd('banner')">OPEN</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="openScreen('ranking')">
+        <span class="nav-ico">🏆</span>
+        <span>Ranking</span>
+      </div>
+      <div class="nav-item" onclick="openScreen('treasury')">
+        <span class="nav-ico">🧰</span>
+        <span class="alert-dot">!</span>
+        <span>Treasury</span>
+      </div>
+      <div class="nav-item" onclick="openScreen('shop')">
+        <span class="nav-ico">🏪</span>
+        <span class="alert-dot">!</span>
+        <span>Shop</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BLITZ SCREEN -->
+  <div id="screen-blitz" class="screen">
+    <div class="sub-header">
+      <button class="back-btn" onclick="openScreen('lobby')">⬅</button>
+      <div class="pill">🪙 <span class="sync-coins">135</span> &nbsp;|&nbsp; ⚡ <span class="sync-energy">2</span>/2</div>
+    </div>
+
+    <div class="panel-scroll" style="align-items:center;margin-top:12px;">
+      <div style="font-size:42px;">⚡</div>
+      <h2 style="margin:0;font-size:25px;text-shadow:1px 2px 0 #000;">BLITZ 3 + 2</h2>
+
+      <div class="cream-card" style="width:100%;max-width:330px;">
+        <div style="font-weight:900;padding:6px 0;">🏁 Board: 8x8</div>
+        <div style="font-weight:900;padding:6px 0;">⏳ 3 min. per player</div>
+        <div style="font-weight:900;padding:6px 0;">⏱ +2 seconds for each move</div>
+
+        <div style="background:rgba(74,35,11,0.12);border-radius:12px;padding:10px;text-align:center;margin:10px 0;">
+          <div style="font-size:13px;font-weight:900;">PRIZE</div>
+          <div style="font-size:25px;font-weight:900;color:#b86b00;">25 🪙</div>
+        </div>
+
+        <button class="btn-3d btn-green" onclick="startOnlineSearch()">Play &nbsp;🪙 15 &nbsp;⚡ 1</button>
+      </div>
+
+      <div class="cream-card" style="width:100%;max-width:330px;text-align:center;">
+        <div style="font-size:12px;font-weight:900;opacity:0.75;">RULES</div>
+        <div class="selector-box" style="margin-top:6px;">
+          <button class="arrow-tri" onclick="cycleRule(-1)">◀</button>
+          <strong id="blitz-rule-label" style="font-size:16px;">🌍 INTERNATIONAL</strong>
+          <button class="arrow-tri" onclick="cycleRule(1)">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. VS SCREEN -->
+  <div id="screen-vs" class="screen" style="justify-content:center;align-items:center;padding:20px;text-align:center;">
+    <div style="font-size:42px;">⚡</div>
+    <h2 style="margin:4px 0 24px;font-size:26px;">BLITZ 3 + 2</h2>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:36px;">
+      <div>
+        <div class="avatar-box" style="width:74px;height:74px;font-size:42px;">👩🏻<span class="flag-tag">🇺🇿</span></div>
+        <div style="margin-top:6px;font-weight:900;">Siz</div>
+      </div>
+      <div style="font-size:44px;font-weight:900;color:#ffcc00;text-shadow:2px 3px 0 #4a230b;">VS</div>
+      <div>
+        <div class="avatar-box" style="width:74px;height:74px;font-size:42px;" id="opp-avatar">🧔🏽<span class="flag-tag">🇹🇷</span></div>
+        <div style="margin-top:6px;font-weight:900;" id="opp-name">Qidirilmoqda...</div>
+      </div>
+    </div>
+
+    <div style="font-size:18px;font-weight:900;font-style:italic;color:#ffe8c2;">Just a moment.<br>Looking for your opponent...</div>
+  </div>
+
+  <!-- 4. SETTINGS SCREEN -->
+  <div id="screen-settings" class="screen">
+    <div class="sub-heade
