@@ -3,58 +3,415 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hide Online — TMA</title>
+  <title>Hide Online</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      padding: 10px;
+      background: #0d1117;
+      color: #f0f6fc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .hud {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      justify-content: space-between;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #111827;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.88);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-green { background: #238636; width: 100%; max-width: 260px; }
+    .btn-blue { background: #1f6feb; width: 100%; max-width: 260px; }
+    .btn-amber { background: #d29922; color: #111; padding: 14px 20px; }
+    .controls {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 4px;
+    }
+    .pad-btn {
+      padding: 0;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .pad-btn:active { background: #388bfd; }
+  </style>
 </head>
 <body>
-  <div id="app">
-    <header class="hud">
-      <div class="hud-item">Rol: <strong id="hud-role">-</strong></div>
-      <div class="hud-item">Vaqt: <strong id="hud-timer">60s</strong></div>
-      <div class="hud-item">Tanga: <strong id="hud-coins">0</strong></div>
-    </header>
-
-    <main class="stage-wrap">
-      <canvas id="game-canvas" width="420" height="560"></canvas>
-
-      <div id="start-overlay" class="overlay">
-        <h1>Hide Online</h1>
-        <p>Yashirin yoki top! Botlarga qarshi tezkor raund.</p>
-        <div class="role-buttons">
-          <button id="btn-play-hider" class="btn primary">Yashirinuvchi bo‘lib o‘ynash</button>
-          <button id="btn-play-seeker" class="btn secondary">Qidiruvchi bo‘lib o‘ynash</button>
-        </div>
-      </div>
-
-      <div id="end-overlay" class="overlay hidden">
-        <h2 id="end-title">Raund tugadi</h2>
-        <p id="end-summary"></p>
-        <button id="btn-restart" class="btn primary">Yana o‘ynash</button>
-      </div>
-    </main>
-
-    <footer class="controls">
-      <div class="dpad">
-        <button data-dir="up" class="pad-btn">▲</button>
-        <div class="dpad-row">
-          <button data-dir="left" class="pad-btn">◀</button>
-          <button data-dir="down" class="pad-btn">▼</button>
-          <button data-dir="right" class="pad-btn">▶</button>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button id="btn-action" class="btn action-btn">Harakaт</button>
-      </div>
-    </footer>
+  <div class="hud">
+    <div>Rol: <span id="hudRole">Yashirinuvchi</span></div>
+    <div>Vaqt: <span id="hudTime">60</span>s</div>
+    <div>Tanga: <span id="hudCoins">0</span></div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/map.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/main.js"></script>
+  <div class="stage-wrap">
+    <canvas id="game" width="420" height="460"></canvas>
+
+    <div id="startBox" class="overlay">
+      <h2 style="margin:0;">Hide Online</h2>
+      <p style="margin:0;color:#8b949e;font-size:14px;">Yashirin yoki qidiring. 60 soniya ichida omon qoling yoki toping.</p>
+      <button id="playHider" class="btn-green">Yashirinuvchi bo‘lib o‘ynash</button>
+      <button id="playSeeker" class="btn-blue">Qidiruvchi bo‘lib o‘ynash</button>
+    </div>
+
+    <div id="endBox" class="overlay hidden">
+      <h2 id="endTitle" style="margin:0;">Raund tugadi</h2>
+      <p id="endText" style="margin:0;color:#c9d1d9;font-size:14px;"></p>
+      <button id="againBtn" class="btn-green">Yana o‘ynash</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div></div>
+      <button class="pad-btn" data-dir="up">▲</button>
+      <div></div>
+      <button class="pad-btn" data-dir="left">◀</button>
+      <div></div>
+      <button class="pad-btn" data-dir="right">▶</button>
+      <div></div>
+      <button class="pad-btn" data-dir="down">▼</button>
+      <div></div>
+    </div>
+    <button id="actionBtn" class="btn-amber">Harakat</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const props = [
+      { name: 'Quti', color: '#d97706' },
+      { name: 'Bochka', color: '#2563eb' },
+      { name: 'Gul', color: '#16a34a' },
+      { name: 'Yog‘och', color: '#9333ea' }
+    ];
+
+    const walls = [
+      { x: 0, y: 0, w: 420, h: 14 },
+      { x: 0, y: 446, w: 420, h: 14 },
+      { x: 0, y: 0, w: 14, h: 460 },
+      { x: 406, y: 0, w: 14, h: 460 },
+      { x: 95, y: 120, w: 95, h: 16 },
+      { x: 235, y: 120, w: 90, h: 16 },
+      { x: 150, y: 210, w: 16, h: 85 },
+      { x: 250, y: 245, w: 85, h: 16 },
+      { x: 85, y: 345, w: 105, h: 16 },
+      { x: 235, y: 365, w: 95, h: 16 }
+    ];
+
+    const state = {
+      mode: 'idle',
+      role: 'hider',
+      time: 60,
+      coins: Number(localStorage.getItem('ho_coins') || 0),
+      caught: 0,
+      winner: '',
+      keys: { up: false, down: false, left: false, right: false },
+      player: { x: 210, y: 405, r: 14, prop: 0, alive: true },
+      seeker: { x: 210, y: 65, r: 15, cd: 0 },
+      bots: []
+    };
+
+    const hudRole = document.getElementById('hudRole');
+    const hudTime = document.getElementById('hudTime');
+    const hudCoins = document.getElementById('hudCoins');
+    const startBox = document.getElementById('startBox');
+    const endBox = document.getElementById('endBox');
+    const endTitle = document.getElementById('endTitle');
+    const endText = document.getElementById('endText');
+    const actionBtn = document.getElementById('actionBtn');
+
+    function hitWall(x, y, r) {
+      if (x - r < 0 || x + r > canvas.width || y - r < 0 || y + r > canvas.height) return true;
+      for (const w of walls) {
+        const cx = Math.max(w.x, Math.min(x, w.x + w.w));
+        const cy = Math.max(w.y, Math.min(y, w.y + w.h));
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy < r * r) return true;
+      }
+      return false;
+    }
+
+    function moveObj(obj, dx, dy, speed, dt) {
+      const len = Math.hypot(dx, dy);
+      if (!len) return;
+      const vx = (dx / len) * speed * dt;
+      const vy = (dy / len) * speed * dt;
+      if (!hitWall(obj.x + vx, obj.y, obj.r)) obj.x += vx;
+      if (!hitWall(obj.x, obj.y + vy, obj.r)) obj.y += vy;
+    }
+
+    function startRound(role) {
+      state.mode = 'playing';
+      state.role = role;
+      state.time = 60;
+      state.caught = 0;
+      state.winner = '';
+      state.player = {
+        x: 210,
+        y: role === 'hider' ? 405 : 70,
+        r: 14,
+        prop: 0,
+        alive: true
+      };
+      state.seeker = {
+        x: 210,
+        y: role === 'seeker' ? 405 : 70,
+        r: 15,
+        cd: 0
+      };
+      state.bots = [
+        { x: 90, y: 290, r: 14, prop: 1, alive: true, dx: 1, dy: 0, t: 1 },
+        { x: 330, y: 290, r: 14, prop: 2, alive: true, dx: -1, dy: 0, t: 1.2 },
+        { x: 210, y: 220, r: 14, prop: 3, alive: true, dx: 0, dy: 1, t: 0.9 }
+      ];
+      startBox.classList.add('hidden');
+      endBox.classList.add('hidden');
+      syncUI();
+    }
+
+    function finishRound(winner) {
+      state.mode = 'ended';
+      state.winner = winner;
+      if ((roleIsHider() && winner === 'hiders' && state.player.alive) || (!roleIsHider() && winner === 'seeker')) {
+        state.coins += 50;
+        localStorage.setItem('ho_coins', String(state.coins));
+      }
+      if (roleIsHider()) {
+        endTitle.textContent = winner === 'hiders' && state.player.alive ? 'G‘alaba!' : 'Topildingiz!';
+        endText.textContent = winner === 'hiders' && state.player.alive ? '+50 tanga yutdingiz!' : 'Qidiruvchi sizni topdi.';
+      } else {
+        endTitle.textContent = winner === 'seeker' ? 'G‘alaba!' : 'Vaqt tugadi';
+        endText.textContent = `Topilganlar: ${state.caught} ta.`;
+      }
+      endBox.classList.remove('hidden');
+      syncUI();
+    }
+
+    function roleIsHider() {
+      return state.role === 'hider';
+    }
+
+    function syncUI() {
+      hudRole.textContent = roleIsHider() ? 'Yashirinuvchi' : 'Qidiruvchi';
+      hudTime.textContent = Math.max(0, Math.ceil(state.time));
+      hudCoins.textContent = state.coins;
+      actionBtn.textContent = roleIsHider() ? `Aylanish (${props[state.player.prop].name})` : 'Tutish';
+    }
+
+    document.getElementById('playHider').addEventListener('click', () => startRound('hider'));
+    document.getElementById('playSeeker').addEventListener('click', () => startRound('seeker'));
+    document.getElementById('againBtn').addEventListener('click', () => {
+      state.mode = 'idle';
+      endBox.classList.add('hidden');
+      startBox.classList.remove('hidden');
+    });
+
+    actionBtn.addEventListener('click', () => {
+      if (state.mode !== 'playing') return;
+      if (roleIsHider() && state.player.alive) {
+        state.player.prop = (state.player.prop + 1) % props.length;
+      } else if (!roleIsHider() && state.seeker.cd <= 0) {
+        state.seeker.cd = 0.5;
+        for (const b of state.bots) {
+          if (b.alive && Math.hypot(b.x - state.seeker.x, b.y - state.seeker.y) <= 40) {
+            b.alive = false;
+            state.caught += 1;
+            state.coins += 15;
+            localStorage.setItem('ho_coins', String(state.coins));
+          }
+        }
+      }
+      syncUI();
+    });
+
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const set = v => { state.keys[dir] = v; };
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); set(true); });
+      btn.addEventListener('pointerup', () => set(false));
+      btn.addEventListener('pointerleave', () => set(false));
+      btn.addEventListener('pointercancel', () => set(false));
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp' || e.key === 'w') state.keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's') state.keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a') state.keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') state.keys.right = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowUp' || e.key === 'w') state.keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's') state.keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a') state.keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') state.keys.right = false;
+    });
+
+    function update(dt) {
+      if (state.mode !== 'playing') return;
+      state.time -= dt;
+      if (state.seeker.cd > 0) state.seeker.cd = Math.max(0, state.seeker.cd - dt);
+
+      const mx = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+      const my = (state.keys.down ? 1 : 0) - (state.keys.up ? 1 : 0);
+
+      if (roleIsHider() && state.player.alive) {
+        moveObj(state.player, mx, my, 150, dt);
+      } else if (!roleIsHider()) {
+        moveObj(state.seeker, mx, my, 170, dt);
+      }
+
+      for (const b of state.bots) {
+        if (!b.alive) continue;
+        b.t -= dt;
+        if (b.t <= 0) {
+          const dirs = [[1,0],[-1,0],[0,1],[0,-1],[0,0]];
+          const pick = dirs[Math.floor(Math.random() * dirs.length)];
+          b.dx = pick[0]; b.dy = pick[1]; b.t = 0.8 + Math.random();
+        }
+        moveObj(b, b.dx, b.dy, 105, dt);
+      }
+
+      if (roleIsHider()) {
+        const dx = state.player.x - state.seeker.x;
+        const dy = state.player.y - state.seeker.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        moveObj(state.seeker, dx / dist, dy / dist, 105, dt);
+        if (state.player.alive && dist < 26) {
+          state.player.alive = false;
+          finishRound('seeker');
+          return;
+        }
+      }
+
+      const aliveBots = state.bots.filter(b => b.alive).length;
+      if (!roleIsHider() && aliveBots === 0) {
+        finishRound('seeker');
+        return;
+      }
+
+      if (state.time <= 0) {
+        finishRound('hiders');
+      }
+      syncUI();
+    }
+
+    function drawCircle(x, y, r, fill, stroke, label) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, y);
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#334155';
+      for (const w of walls) ctx.fillRect(w.x, w.y, w.w, w.h);
+
+      for (const b of state.bots) {
+        if (!b.alive) continue;
+        const p = props[b.prop];
+        drawCircle(b.x, b.y, b.r, p.color, '#e2e8f0', p.name[0]);
+      }
+
+      if (state.player.alive) {
+        if (roleIsHider()) {
+          const p = props[state.player.prop];
+          drawCircle(state.player.x, state.player.y, state.player.r, p.color, '#38bdf8', p.name[0]);
+        } else {
+          drawCircle(state.player.x, state.player.y, state.player.r, '#ef4444', '#ffffff', 'S');
+        }
+      }
+
+      if (roleIsHider()) {
+        drawCircle(state.seeker.x, state.seeker.y, state.seeker.r, '#ef4444', '#ffffff', 'S');
+      }
+    }
+
+    let prev = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    syncUI();
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
